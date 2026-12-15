@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cat or Dog</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: #120a26;
+    display: flex; justify-content: center;
+    min-height: 100vh; user-select: none; overflow: hidden;
+  }
+  .phone {
+    width: 100%; max-width: 420px; height: 100vh; max-height: 900px;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
+    background: #f6d9a0;
+  }
+
+  .top-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 8px 12px; z-index: 20;
+  }
+  .top-icons { display: flex; gap: 6px; }
+  .circle-btn {
+    width: 54px; height: 54px;
+    background: transparent; border: none; box-shadow: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0; overflow: visible;
+  }
+  .circle-btn img {
+    width: 100%; height: 100%;
+    object-fit: contain; display: block;
+    transform: scale(1.05);
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45));
+  }
+  .circle-btn:active { transform: scale(0.94); }
+
+  .wallet {
+    display: flex; align-items: center; gap: 6px;
+    background: linear-gradient(180deg, #2c1c6e, #180d42);
+    border: 2px solid rgba(255,255,255,0.6);
+    border-radius: 22px; padding: 3px 4px 3px 6px;
+    box-shadow: 0 3px 0 #100830, inset 0 2px 4px rgba(0,0,0,0.45);
+  }
+  .wallet .coin {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .wallet .coin img {
+    width: 100%; height: 100%; object-fit: contain; display: block;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.35));
+  }
+  .wallet .balance { color: #fff; font-size: 13px; min-width: 68px; text-align: center; font-weight: 800; }
+  .wallet .plus {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(180deg, #ffe680, #f5b800);
+    border: 1px solid #b07a00;
+    color: #7a4d00; font-weight: 900; font-size: 17px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+
+  .stage {
+    position: relative; height: 385px; flex-shrink: 0; overflow: hidden;
+    background: url('assets/bg_stage.jpeg') center bottom / cover no-repeat, #3a209e;
+  }
+  .title {
+    position: absolute; top: 66px; left: 0; right: 0; text-align: center;
+    font-size: 31px; font-weight: 900; letter-spacing: 1.5px;
+    color: #ffe14a;
+    -webkit-text-stroke: 2.5px #2e167a;
+    text-shadow: 0 4px 0 #2e167a, 0 7px 12px rgba(0,0,0,0.45);
+    z-index: 2; transform: rotate(-1deg);
+  }
+  .round-badge {
+    position: absolute; top: 114px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(180deg, #5a44c8, #35208c);
+    border: 2px solid #9d8cff; border-radius: 18px;
+    padding: 5px 24px; color: #fff; font-size: 14px; font-weight: 800;
+    box-shadow: 0 4px 0 rgba(25,10,80,0.8), inset 0 2px 3px rgba(255,255,255,0.25);
+    z-index: 2; white-space: nowrap;
+  }
+
+  .countdown-big {
+    position: absolute; left: 50%; top: 56%;
+    transform: translate(-50%, -50%) scale(0.4);
+    width: 150px; height: 150px;
+    z-index: 8; opacity: 0; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .countdown-big img {
+    width: 100%; height: 100%; object-fit: contain;
+    filter: brightness(1.08) contrast(1.1) drop-shadow(0 8px 10px rgba(0,0,0,0.45));
+  }
+  .countdown-big.show { opacity: 1; animation: countPop 0.9s ease-out; }
+  @keyframes countPop {
+    0%   { transform: translate(-50%, -50%) scale(0.3) rotate(-8deg); opacity: 0; }
+    30%  { transform: translate(-50%, -50%) scale(1.18) rotate(2deg); opacity: 1; }
+    70%  { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(0.92); opacity: 0.95; }
+  }
+
+  .fighters-wrap { position: absolute; inset: 0; transition: opacity 0.25s; }
+  .fighter {
+    position: absolute; bottom: 22px;
+    width: 138px; height: 168px;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .fighter.cat { left: 10px; }
+  .fighter.dog { right: 10px; }
+  .fighter img {
+    width: 100%; height: 100%;
+    object-fit: contain; object-position: bottom center;
+    filter: drop-shadow(0 6px 5px rgba(40,20,0,0.4));
+    display: block;
+    transform-origin: 50% 100%;
+  }
+  .fighter::after {
+    content: "";
+    position: absolute; left: 50%; bottom: 0;
+    width: 100px; height: 18px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse, rgba(0,0,0,0.4), transparent 72%);
+    border-radius: 50%; z-index: -1;
+  }
+  .stage.fighting .fighters-wrap { opacity: 0; }
+  @keyframes ready {
+    0%, 100% { transform: scale(1, 1); }
+    50%      { transform: scale(1.02, 0.985); }
+  }
+  .fighter.cat img, .fighter.dog img { animation: ready 1.7s ease-in-out infinite; }
+
+  .smoke {
+    position: absolute; left: 50%; top: 56%;
+    transform: translate(-50%, -50%) scale(0.55);
+    width: 310px; height: 230px;
+    opacity: 0; transition: opacity 0.25s, transform 0.25s;
+    z-index: 5; pointer-events: none;
+  }
+  .stage.fighting .smoke { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .smoke img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+  .hint-bar {
+    background: linear-gradient(180deg, #c98f3a 0%, #a56c22 55%, #855414 100%);
+    color: #ffe98a; text-align: center;
+    font-size: 14px; font-weight: 800; padding: 9px 0;
+    border-top: 3px solid #6d4312; border-bottom: 3px solid #6d4312;
+    position: relative; flex-shrink: 0;
+    text-shadow: 0 1px 1px rgba(0,0,0,0.4);
+    z-index: 10;
+  }
+  .hint-bar::before, .hint-bar::after {
+    content: ""; position: absolute; top: 50%; width: 9px; height: 9px;
+    border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9a04a, #6d4312);
+    transform: translateY(-50%);
+  }
+  .hint-bar::before { left: 12px; }
+  .hint-bar::after { right: 12px; }
+
+  .bet-area {
+    flex: 1; padding: 20px 10px 18px;
+    display: flex; flex-direction: column;
+    justify-content: flex-start;
+    gap: 20px;
+    background: linear-gradient(180deg, #f8dfad 0%, #f2cf90 100%);
+  }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .card {
+    position: relative;
+    background: url('assets/card_bg.png') center / 100% 100% no-repeat;
+    border: none; box-shadow: none; border-radius: 0;
+    padding: 52px 24px 24px;
+    text-align: center; cursor: pointer;
+    min-height: 224px;
+    display: flex; flex-direction: column; justify-content: center;
+    gap: 8px;
+  }
+  .card.selected { filter: drop-shadow(0 0 9px rgba(255,90,90,0.95)); }
+  .card .tab {
+    position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(180deg, #a56c22, #7a4a10);
+    color: #ffd93b; font-size: 12px; font-weight: 900; padding: 5px 16px;
+    border-radius: 10px 10px 4px 4px; white-space: nowrap;
+    border: 2px solid #6d4312; z-index: 2;
+  }
+  .card .total { font-size: 12px; color: #7a6540; line-height: 1.4; }
+  .card .total b { display: block; font-size: 15px; color: #4a3410; margin-top: 2px; font-weight: 900; }
+  .card .mine {
+    margin: 2px 0 0;
+    background: linear-gradient(180deg, rgba(251,227,176,0.95), rgba(243,210,142,0.95));
+    border: 1px solid rgba(190,140,60,0.45);
+    border-radius: 8px;
+    padding: 6px 2px;
+    font-size: 11px; color: #7a5a22; line-height: 1.35;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.5);
+    width: 100%;
+    max-width: 76px;
+    align-self: center;
+  }
+  .card .mine b { display: block; font-size: 15px; color: #5a3a0a; margin-top: 2px; font-weight: 900; }
+
+  .controls { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+  .stepper {
+    flex: 1; display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(180deg, #9c6a22, #7a4f14);
+    border: 3px solid #5e3a0c; border-radius: 14px; padding: 5px 7px;
+    box-shadow: 0 5px 0 #4a2e08;
+  }
+  .stepper button {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 2px solid #ffe27a;
+    background: linear-gradient(180deg, #d9a24a, #a56c22);
+    color: #ffe27a; font-size: 19px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .stepper button:active { transform: translateY(1px); }
+  .stepper .amount { flex: 1; text-align: center; color: #fff; font-weight: 900; font-size: 17px; }
+  .max-btn {
+    width: 98px; height: 48px; border-radius: 14px;
+    border: 3px solid #b9812f;
+    background: linear-gradient(180deg, #fff0a0 0%, #ffd23b 55%, #f0a800 100%);
+    color: #7a4d00; font-weight: 900; font-size: 15px;
+    box-shadow: 0 5px 0 #a16c22; cursor: pointer;
+  }
+  .max-btn:active { transform: translateY(2px); box-shadow: 0 3px 0 #a16c22; }
+
+  .mask {
+    position: fixed; inset: 0; background: rgba(10,4,30,0.62);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 24px 18px;
+  }
+  .mask.show { display: flex; }
+  .modal {
+    width: 100%; max-width: 360px;
+    background: linear-gradient(180deg, #fffaf0 0%, #fbe9c4 100%);
+    border: 3px solid #e2b866; border-radius: 26px;
+    padding: 178px 22px 24px; text-align: center;
+    position: relative;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+    animation: pop 0.24s cubic-bezier(.2,1.4,.5,1);
+  }
+  @keyframes pop { from { transform: scale(0.78); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal .mascot {
+    position: absolute; top: -128px; left: 50%; transform: translateX(-50%);
+    width: 270px; height: 260px;
+    display: flex; align-items: flex-end; justify-content: center;
+    pointer-events: none;
+  }
+  .modal .mascot img {
+    width: 250px; height: auto; max-height: 255px;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 8px rgba(0,0,0,0.35));
+    display: block;
+  }
+  .modal .mascot.draw-win img { width: 315px; max-height: 230px; }
+  .modal .msg {
+    color: #7a3a00; font-size: 16px; font-weight: 800;
+    margin-bottom: 20px; line-height: 1.5;
+    position: relative; z-index: 2;
+  }
+  .modal .ok-btn {
+    width: 100%; height: 56px; border: none; cursor: pointer;
+    background: url('assets/btn_ok.png') center / contain no-repeat;
+    box-shadow: none; border-radius: 0;
+    color: transparent; font-size: 0;
+  }
+  .modal .ok-btn:active { transform: translateY(2px); }
+
+  .info-modal {
+    width: 100%; max-width: 345px;
+    background: linear-gradient(180deg, #fffaf0 0%, #fbe9c4 100%);
+    border: 3px solid #e2b866; border-radius: 24px;
+    padding: 22px 20px 18px; text-align: left;
+    position: relative; box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+    animation: pop 0.24s cubic-bezier(.2,1.4,.5,1);
+    max-height: 80vh; overflow-y: auto;
+  }
+  .info-modal h2 { font-size: 18px; color: #7a3a00; text-align: center; margin-bottom: 12px; font-weight: 900; }
+  .info-modal p, .info-modal li { font-size: 13px; color: #5a3a10; line-height: 1.75; }
+  .info-modal ul { padding-left: 18px; margin: 6px 0; }
+  .info-modal .close-btn {
+    margin-top: 14px; width: 100%; height: 44px; border-radius: 22px; border: none;
+    background: linear-gradient(180deg, #a98bff, #6a4df0);
+    color: #fff; font-size: 15px; font-weight: 900;
+    box-shadow: 0 4px 0 #3e26a8; cursor: pointer;
+  }
+  .info-modal .close-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #3e26a8; }
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+  .history-item {
+    background: linear-gradient(180deg, #fbe9bf, #f6dca0);
+    border: 1px solid #e0bd76; border-radius: 12px; padding: 9px 11px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: #5a3a10;
+  }
+  .history-item .left { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .history-item .round { font-weight: 900; color: #7a3a00; }
+  .history-item .detail { color: #8a6a2a; line-height: 1.45; word-break: break-word; }
+  .history-item .result-tag { padding: 4px 10px; border-radius: 9px; font-weight: 900; font-size: 12px; color: #fff; flex-shrink: 0; margin-left: 8px; }
+  .result-tag.win { background: linear-gradient(180deg, #58e08a, #27b85c); }
+  .result-tag.lose { background: linear-gradient(180deg, #ff7a6a, #d63a2a); }
+  .history-empty { text-align: center; color: #a08a5a; font-size: 13px; padding: 20px 0; }
+
+  .toast {
+    position: fixed; top: 74px; left: 50%; transform: translateX(-50%);
+    background: rgba(20,10,50,0.88); color: #ffe27a;
+    padding: 8px 20px; border-radius: 20px; font-size: 13px; font-weight: 800;
+    z-index: 200; opacity: 0; transition: opacity 0.25s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="top-bar">
+    <div class="top-icons">
+      <div class="circle-btn" id="homeBtn"><img src="assets/icon_home.png" alt=""></div>
+      <div class="circle-btn" id="historyBtn"><img src="assets/icon_history.png" alt=""></div>
+      <div class="circle-btn" id="rulesBtn"><img src="assets/icon_help.png" alt=""></div>
+    </div>
+    <div class="wallet">
+      <div class="coin"><img src="assets/icon_coin.png" alt=""></div>
+      <div class="balance" id="balance">10,000</div>
+      <div class="plus" id="plusBalance">+</div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="title">CAT OR DOG</div>
+    <div class="round-badge">Round <span id="round">2916</span></div>
+
+    <div class="fighters-wrap">
+      <div class="fighter cat"><img src="assets/cat_idle.png" alt="cat"></div>
+      <div class="fighter dog"><img src="assets/dog_idle.png" alt="dog"></div>
+    </div>
+
+    <div class="smoke" id="smoke">
+      <img id="smokeImg" src="assets/smoke_01.png" alt="">
+    </div>
+
+    <div class="countdown-big" id="countdownBig">
+      <img id="countdownImg" src="assets/countdown_3.png" alt="">
+    </div>
+  </div>
+
+  <div class="hint-bar" id="hintBar">请预测结果 (15s)</div>
+
+  <div class="bet-area">
+    <div class="cards">
+      <div class="card" data-choice="cat">
+        <div class="tab">猫 x1.9</div>
+        <div class="total">总买入 <b id="totalCat">2K</b></div>
+        <div class="mine">我的 <b id="mineCat">0</b></div>
+      </div>
+      <div class="card" data-choice="draw">
+        <div class="tab">平局 x40</div>
+        <div class="total">总买入 <b id="totalDraw">2K</b></div>
+        <div class="mine">我的 <b id="mineDraw">0</b></div>
+      </div>
+      <div class="card" data-choice="dog">
+        <div class="tab">狗 x1.9</div>
+        <div class="total">总买入 <b id="totalDog">2K</b></div>
+        <div class="mine">我的 <b id="mineDog">0</b></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="stepper">
+        <button id="minus">−</button>
+        <div class="amount" id="betAmount">100</div>
+        <button id="plus">+</button>
+      </div>
+      <button class="max-btn" id="maxBtn">最大</button>
+    </div>
+  </div>
+
+  <div class="mask" id="resultMask">
+    <div class="modal">
+      <div class="mascot" id="modalMascot"></div>
+      <div class="msg" id="modalMsg">很遗憾，你在本轮没有中奖</div>
+      <button class="ok-btn" id="okBtn"></button>
+    </div>
+  </div>
+
+  <div class="mask" id="rulesMask">
+    <div class="info-modal">
+      <h2>游戏规则</h2>
+      <p><b>玩法：</b>每局有 15 秒买入时间，选择「猫」、「平局」或「狗」进行买入，倒计时结束后猫狗拳击对战，公布结果。</p>
+      <ul>
+        <li><b>猫</b>：赔率 ×1.9</li>
+        <li><b>狗</b>：赔率 ×1.9</li>
+        <li><b>平局</b>：赔率 ×40</li>
+      </ul>
+      <p><b>买入：</b>用底部 − / + 调整金额，点击卡片即可买入，可多次加仓同一选项，也可以同时买入多个选项。</p>
+      <p><b>结算：</b>猜中结果获得「该项买入金额 × 赔率」的奖金；未猜中的选项本金不返还。</p>
+      <p><b>提示：</b>结算弹窗 5 秒未点击 OK 会自动关闭并进入下一期。</p>
+      <button class="close-btn" id="closeRules">知道了</button>
+    </div>
+  </div>
+
+  <div class="mask" id="historyMask">
+    <div class="info-modal">
+      <h2>历史购买记录</h2>
+      <div class="history-list" id="historyList"></div>
+      <button class="close-btn" id="closeHistory">关闭</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function() {
+  const state = {
+    round: 2916, balance: 10000, betAmount: 100, selected: null, phase: 'betting',
+    bets: { cat: 0, draw: 0, dog: 0 }, totals: { cat: 2000, draw: 2000, dog: 2000 },
+    odds: { cat: 1.9, draw: 40, dog: 1.9 }, timer: null, countdown: 15,
+    history: [], resultAutoTimer: null, fightTimer: null
+  };
+
+  const el = {
+    round: document.getElementById('round'),
+    balance: document.getElementById('balance'),
+    betAmount: document.getElementById('betAmount'),
+    hintBar: document.getElementById('hintBar'),
+    stage: document.getElementById('stage'),
+    resultMask: document.getElementById('resultMask'),
+    modalMascot: document.getElementById('modalMascot'),
+    modalMsg: document.getElementById('modalMsg'),
+    okBtn: document.getElementById('okBtn'),
+    totalCat: document.getElementById('totalCat'),
+    totalDraw: document.getElementById('totalDraw'),
+    totalDog: document.getElementById('totalDog'),
+    mineCat: document.getElementById('mineCat'),
+    mineDraw: document.getElementById('mineDraw'),
+    mineDog: document.getElementById('mineDog'),
+    rulesMask: document.getElementById('rulesMask'),
+    historyMask: document.getElementById('historyMask'),
+    historyList: document.getElementById('historyList'),
+    toast: document.getElementById('toast'),
+    countdownBig: document.getElementById('countdownBig'),
+    countdownImg: document.getElementById('countdownImg'),
+    smokeImg: document.getElementById('smokeImg')
+  };
+  const cards = document.querySelectorAll('.card');
+
+  // ===== 音效合成 =====
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function beep(freq, duration, type = 'sine', gainVal = 0.08, delay = 0) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = gainVal;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    const t = ctx.currentTime + delay;
+    osc.start(t);
+    gain.gain.setValueAtTime(gainVal, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.stop(t + duration + 0.02);
+  }
+  function noise(duration, gainVal = 0.08, delay = 0) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const bufferSize = ctx.sampleRate * duration;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.value = gainVal;
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    const t = ctx.currentTime + delay;
+    src.start(t);
+    gain.gain.setValueAtTime(gainVal, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    src.stop(t + duration + 0.02);
+  }
+
+  function sfxClick() { beep(540, 0.05, 'square', 0.05); }
+  function sfxTick() { beep(900, 0.07, 'sine', 0.07); }
+  function sfxBet() { beep(700, 0.07, 'sine', 0.07); beep(980, 0.09, 'sine', 0.06, 0.06); }
+  function sfxFight() {
+    beep(150, 0.16, 'sawtooth', 0.09);
+    noise(0.18, 0.06, 0.02);
+    beep(80, 0.22, 'square', 0.07, 0.1);
+    noise(0.22, 0.05, 0.12);
+  }
+  function sfxWin() {
+    beep(523, 0.1, 'sine', 0.08);
+    beep(659, 0.1, 'sine', 0.08, 0.09);
+    beep(784, 0.12, 'sine', 0.09, 0.18);
+    beep(1046, 0.25, 'sine', 0.1, 0.27);
+  }
+  function sfxLose() {
+    beep(330, 0.14, 'sine', 0.07);
+    beep(220, 0.22, 'sine', 0.07, 0.12);
+  }
+  function sfxPopup() { beep(460, 0.07, 'triangle', 0.06); }
+
+  const smokeFrames = [
+    'assets/smoke_01.png',
+    'assets/smoke_02.png',
+    'assets/smoke_03.png',
+    'assets/smoke_04.png',
+    'assets/smoke_05.png',
+    'assets/smoke_06.png'
+  ];
+  let smokeTimer = null;
+
+  function playSmoke() {
+    clearInterval(smokeTimer);
+    let i = 0;
+    const totalDuration = 3200;
+    const frameTime = 120;
+    const start = Date.now();
+
+    smokeTimer = setInterval(() => {
+      const elapsed = Date.now() - start;
+      if (elapsed >= totalDuration) {
+        clearInterval(smokeTimer);
+        el.smokeImg.src = smokeFrames[smokeFrames.length - 1];
+        return;
+      }
+      el.smokeImg.src = smokeFrames[i % smokeFrames.length];
+      i++;
+    }, frameTime);
+  }
+
+  function fmt(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+    return n.toString();
+  }
+  function showToast(text) {
+    el.toast.textContent = text;
+    el.toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.toast.classList.remove('show'), 1400);
+  }
+  function updateUI() {
+    el.round.textContent = state.round;
+    el.balance.textContent = state.balance.toLocaleString();
+    el.betAmount.textContent = state.betAmount;
+    el.totalCat.textContent = fmt(state.totals.cat);
+    el.totalDraw.textContent = fmt(state.totals.draw);
+    el.totalDog.textContent = fmt(state.totals.dog);
+    el.mineCat.textContent = fmt(state.bets.cat);
+    el.mineDraw.textContent = fmt(state.bets.draw);
+    el.mineDog.textContent = fmt(state.bets.dog);
+    cards.forEach(c => c.classList.toggle('selected', c.dataset.choice === state.selected));
+  }
+  function showBigCountdown(num) {
+    el.countdownImg.src = `assets/countdown_${num}.png`;
+    el.countdownBig.classList.remove('show');
+    void el.countdownBig.offsetWidth;
+    el.countdownBig.classList.add('show');
+  }
+  function hideBigCountdown() { el.countdownBig.classList.remove('show'); }
+
+  function startBettingPhase() {
+    clearTimeout(state.resultAutoTimer);
+    clearTimeout(state.fightTimer);
+    clearInterval(state.timer);
+    clearInterval(smokeTimer);
+
+    state.phase = 'betting';
+    state.selected = null;
+    state.bets = { cat: 0, draw: 0, dog: 0 };
+    state.totals = {
+      cat: 1500 + Math.floor(Math.random() * 2500),
+      draw: 500 + Math.floor(Math.random() * 1500),
+      dog: 1500 + Math.floor(Math.random() * 2500)
+    };
+    state.countdown = 15;
+    el.stage.classList.remove('fighting');
+    hideBigCountdown();
+    el.hintBar.textContent = `请预测结果 (${state.countdown}s)`;
+
+    state.timer = setInterval(() => {
+      state.countdown--;
+      if (state.countdown <= 0) {
+        clearInterval(state.timer);
+        el.hintBar.textContent = '对战即将开始 (0s)';
+        startFightingPhase();
+      } else if (state.countdown <= 3) {
+        el.hintBar.textContent = `对战即将开始 (${state.countdown}s)`;
+        showBigCountdown(state.countdown);
+        sfxTick();
+      } else {
+        el.hintBar.textContent = `请预测结果 (${state.countdown}s)`;
+      }
+    }, 1000);
+    updateUI();
+  }
+
+  function placeBet(choice) {
+    if (state.phase !== 'betting') { showToast('当前不可买入'); return; }
+    if (state.betAmount > state.balance) state.betAmount = state.balance;
+    if (state.betAmount <= 0) { showToast('余额不足'); return; }
+    state.selected = choice;
+    state.bets[choice] += state.betAmount;
+    state.totals[choice] += state.betAmount;
+    state.balance -= state.betAmount;
+    sfxBet();
+    updateUI();
+  }
+
+  function startFightingPhase() {
+    state.phase = 'fighting';
+    hideBigCountdown();
+    el.stage.classList.add('fighting');
+    el.hintBar.textContent = '对战中';
+    clearInterval(state.timer);
+    sfxFight();
+    playSmoke();
+    clearTimeout(state.fightTimer);
+    state.fightTimer = setTimeout(settle, 3200);
+  }
+
+  function settle() {
+    if (state.phase !== 'fighting') return;
+    state.phase = 'result';
+    clearInterval(state.timer);
+    clearInterval(smokeTimer);
+    hideBigCountdown();
+    el.stage.classList.remove('fighting');
+    el.hintBar.textContent = '公布结果';
+
+    const r = Math.random();
+    let result = 'cat';
+    if (r > 0.98) result = 'draw';
+    else if (r > 0.5) result = 'dog';
+
+    const bet = state.bets[result];
+    const win = Math.floor(bet * state.odds[result]);
+    if (win > 0) state.balance += win;
+
+    const totalBet = state.bets.cat + state.bets.draw + state.bets.dog;
+    const netProfit = win - totalBet;
+    if (totalBet > 0) {
+      state.history.unshift({
+        round: state.round,
+        result,
+        bets: { ...state.bets },
+        totalBet,
+        win,
+        netProfit
+      });
+      if (state.history.length > 50) state.history.pop();
+    }
+
+    el.modalMascot.className = 'mascot';
+    if (result === 'cat') {
+      el.modalMascot.innerHTML = '<img src="assets/cat_win.png" alt="cat">';
+    } else if (result === 'dog') {
+      el.modalMascot.innerHTML = '<img src="assets/dog_win.png" alt="dog">';
+    } else {
+      el.modalMascot.classList.add('draw-win');
+      el.modalMascot.innerHTML = '<img src="assets/draw_win.png" alt="draw">';
+    }
+
+    el.modalMsg.textContent = win > 0 ? `恭喜中奖！获得 ${win.toLocaleString()}` : '很遗憾，你在本轮没有中奖';
+
+    if (win > 0) sfxWin(); else sfxLose();
+    sfxPopup();
+
+    el.resultMask.classList.add('show');
+    updateUI();
+
+    clearTimeout(state.resultAutoTimer);
+    state.resultAutoTimer = setTimeout(() => {
+      if (state.phase === 'result') {
+        el.resultMask.classList.remove('show');
+        nextRound();
+      }
+    }, 5000);
+  }
+
+  function nextRound() {
+    clearTimeout(state.resultAutoTimer);
+    clearTimeout(state.fightTimer);
+    state.round++;
+    startBettingPhase();
+  }
+
+  cards.forEach(card => card.addEventListener('click', () => placeBet(card.dataset.choice)));
+
+  document.getElementById('minus').onclick = () => {
+    if (state.phase !== 'betting') return;
+    state.betAmount = Math.max(10, Math.floor(state.betAmount / 2));
+    sfxClick();
+    updateUI();
+  };
+  document.getElementById('plus').onclick = () => {
+    if (state.phase !== 'betting') return;
+    state.betAmount = Math.min(state.balance, state.betAmount * 2);
+    sfxClick();
+    updateUI();
+  };
+  document.getElementById('maxBtn').onclick = () => {
+    if (state.phase !== 'betting') return;
+    state.betAmount = Math.max(10, state.balance);
+    sfxClick();
+    updateUI();
+  };
+  el.okBtn.onclick = () => {
+    if (state.phase !== 'result') return;
+    sfxClick();
+    clearTimeout(state.resultAutoTimer);
+    el.resultMask.classList.remove('show');
+    nextRound();
+  };
+
+  document.getElementById('rulesBtn').onclick = () => { sfxClick(); el.rulesMask.classList.add('show'); };
+  document.getElementById('closeRules').onclick = () => { sfxClick(); el.rulesMask.classList.remove('show'); };
+
+  document.getElementById('historyBtn').onclick = () => {
+    sfxClick();
+    renderHistory();
+    el.historyMask.classList.add('show');
+  };
+  document.getElementById('closeHistory').onclick = () => { sfxClick(); el.historyMask.classList.remove('show'); };
+
+  function renderHistory() {
+    if (!state.history.length) {
+      el.historyList.innerHTML = `<div class="history-empty">暂无买入记录</div>`;
+      return;
+    }
+    const nameMap = { cat: '猫', dog: '狗', draw: '平局' };
+    el.historyList.innerHTML = state.history.map(h => {
+      const parts = [];
+      if (h.bets.cat > 0) parts.push(`猫 ${h.bets.cat}`);
+      if (h.bets.draw > 0) parts.push(`平 ${h.bets.draw}`);
+      if (h.bets.dog > 0) parts.push(`狗 ${h.bets.dog}`);
+      const betDetail = parts.length ? parts.join(' / ') : '未买入';
+
+      let tagText = '未中';
+      let tagClass = 'lose';
+      if (h.totalBet === 0) {
+        tagText = '未参与';
+        tagClass = 'lose';
+      } else if (h.netProfit > 0) {
+        tagText = '+' + h.netProfit;
+        tagClass = 'win';
+      } else if (h.netProfit === 0) {
+        tagText = '保本';
+        tagClass = 'win';
+      } else {
+        tagText = h.netProfit;
+        tagClass = 'lose';
+      }
+
+      return `
+        <div class="history-item">
+          <div class="left">
+            <div class="round">Round ${h.round} · 结果：${nameMap[h.result]}</div>
+            <div class="detail">买入：${betDetail}</div>
+            <div class="detail">总买入：${h.totalBet} ｜ 获得：${h.win}</div>
+          </div>
+          <div class="result-tag ${tagClass}">${tagText}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('plusBalance').onclick = () => { sfxClick(); showToast('请前往个人中心充值'); };
+  document.getElementById('homeBtn').onclick = () => { sfxClick(); showToast('返回大厅'); };
+
+  startBettingPhase();
+})();
+</script>
+</body>
+</html>
